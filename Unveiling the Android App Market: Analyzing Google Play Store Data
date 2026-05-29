@@ -1,0 +1,318 @@
+# =====================================================
+# GOOGLE PLAY STORE DATA ANALYSIS PROJECT
+# =====================================================
+
+# Install libraries if needed
+!pip install -q plotly
+
+# =====================================================
+# IMPORT LIBRARIES
+# =====================================================
+
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+import plotly.express as px
+
+# =====================================================
+# UPLOAD FILES
+# =====================================================
+
+from google.colab import files
+
+print("Upload apps.csv")
+uploaded = files.upload()
+
+print("Upload user_reviews.csv")
+uploaded = files.upload()
+
+# =====================================================
+# LOAD DATASETS
+# =====================================================
+
+apps = pd.read_csv("apps.csv")
+reviews = pd.read_csv("user_reviews.csv")
+
+print("Apps Dataset Shape:", apps.shape)
+print("Reviews Dataset Shape:", reviews.shape)
+
+display(apps.head())
+display(reviews.head())
+
+# =====================================================
+# DATA CLEANING
+# =====================================================
+
+apps.drop_duplicates(inplace=True)
+
+apps["Rating"] = pd.to_numeric(
+    apps["Rating"],
+    errors="coerce"
+)
+
+apps["Reviews"] = pd.to_numeric(
+    apps["Reviews"],
+    errors="coerce"
+)
+
+# Clean Installs
+
+apps["Installs"] = (
+    apps["Installs"]
+    .astype(str)
+    .str.replace(",", "", regex=False)
+    .str.replace("+", "", regex=False)
+)
+
+apps["Installs"] = pd.to_numeric(
+    apps["Installs"],
+    errors="coerce"
+)
+
+# Clean Price
+
+apps["Price"] = (
+    apps["Price"]
+    .astype(str)
+    .str.replace("$", "", regex=False)
+)
+
+apps["Price"] = pd.to_numeric(
+    apps["Price"],
+    errors="coerce"
+)
+
+# Remove missing ratings
+
+apps = apps.dropna(subset=["Rating"])
+
+print("\nCleaned Dataset Shape:", apps.shape)
+
+# =====================================================
+# CATEGORY EXPLORATION
+# =====================================================
+
+category_count = apps["Category"].value_counts()
+
+plt.figure(figsize=(12,6))
+sns.barplot(
+    x=category_count.index,
+    y=category_count.values
+)
+plt.xticks(rotation=90)
+plt.title("Apps Distribution Across Categories")
+plt.show()
+
+# =====================================================
+# TOP 10 CATEGORIES
+# =====================================================
+
+print("\nTop Categories")
+print(category_count.head(10))
+
+# =====================================================
+# APP RATING ANALYSIS
+# =====================================================
+
+plt.figure(figsize=(8,5))
+
+sns.histplot(
+    apps["Rating"],
+    bins=30,
+    kde=True
+)
+
+plt.title("Distribution of App Ratings")
+plt.show()
+
+print("Average Rating:", round(apps["Rating"].mean(),2))
+
+# =====================================================
+# INSTALLS ANALYSIS
+# =====================================================
+
+top_installs = apps.nlargest(
+    10,
+    "Installs"
+)[["App","Installs"]]
+
+print("\nTop Installed Apps")
+display(top_installs)
+
+plt.figure(figsize=(10,5))
+sns.barplot(
+    data=top_installs,
+    x="Installs",
+    y="App"
+)
+
+plt.title("Top Installed Apps")
+plt.show()
+
+# =====================================================
+# FREE VS PAID APPS
+# =====================================================
+
+type_counts = apps["Type"].value_counts()
+
+plt.figure(figsize=(6,4))
+plt.pie(
+    type_counts,
+    labels=type_counts.index,
+    autopct="%1.1f%%"
+)
+
+plt.title("Free vs Paid Apps")
+plt.show()
+
+# =====================================================
+# PRICE ANALYSIS
+# =====================================================
+
+paid_apps = apps[apps["Price"] > 0]
+
+plt.figure(figsize=(8,5))
+sns.histplot(
+    paid_apps["Price"],
+    bins=30
+)
+
+plt.title("Paid App Price Distribution")
+plt.show()
+
+print(
+    "Average Paid App Price:",
+    round(paid_apps["Price"].mean(),2)
+)
+
+# =====================================================
+# RATING VS INSTALLS
+# =====================================================
+
+plt.figure(figsize=(8,6))
+
+sns.scatterplot(
+    data=apps.sample(3000),
+    x="Rating",
+    y="Installs"
+)
+
+plt.title("Rating vs Installs")
+plt.show()
+
+# =====================================================
+# TOP RATED APPS
+# =====================================================
+
+top_rated = apps[
+    apps["Rating"] >= 4.8
+][["App","Category","Rating"]]
+
+print("\nTop Rated Apps")
+display(top_rated.head(20))
+
+# =====================================================
+# SENTIMENT ANALYSIS
+# =====================================================
+
+reviews = reviews.dropna()
+
+sentiment_counts = reviews["Sentiment"].value_counts()
+
+print("\nSentiment Distribution")
+print(sentiment_counts)
+
+plt.figure(figsize=(6,4))
+
+sns.barplot(
+    x=sentiment_counts.index,
+    y=sentiment_counts.values
+)
+
+plt.title("User Review Sentiments")
+plt.show()
+
+# =====================================================
+# SENTIMENT PIE CHART
+# =====================================================
+
+plt.figure(figsize=(6,6))
+
+plt.pie(
+    sentiment_counts,
+    labels=sentiment_counts.index,
+    autopct="%1.1f%%"
+)
+
+plt.title("Sentiment Percentage")
+plt.show()
+
+# =====================================================
+# AVERAGE SENTIMENT SCORES
+# =====================================================
+
+print(
+    "Average Sentiment Polarity:",
+    reviews["Sentiment_Polarity"].mean()
+)
+
+print(
+    "Average Sentiment Subjectivity:",
+    reviews["Sentiment_Subjectivity"].mean()
+)
+
+# =====================================================
+# INTERACTIVE VISUALIZATION
+# =====================================================
+
+fig = px.scatter(
+    apps,
+    x="Rating",
+    y="Installs",
+    color="Category",
+    hover_name="App",
+    title="Interactive Rating vs Installs"
+)
+
+fig.show()
+
+# =====================================================
+# INSIGHTS SUMMARY
+# =====================================================
+
+print("\n==============================")
+print("PROJECT INSIGHTS")
+print("==============================")
+
+print(
+    "Most Common Category:",
+    apps["Category"].value_counts().idxmax()
+)
+
+print(
+    "Average App Rating:",
+    round(apps["Rating"].mean(),2)
+)
+
+print(
+    "Highest Installed App:",
+    apps.loc[
+        apps["Installs"].idxmax(),
+        "App"
+    ]
+)
+
+print(
+    "Positive Reviews:",
+    sentiment_counts.get("Positive",0)
+)
+
+print(
+    "Negative Reviews:",
+    sentiment_counts.get("Negative",0)
+)
+
+print("\nAnalysis Completed Successfully!")
